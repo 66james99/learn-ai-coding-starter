@@ -39,7 +39,7 @@ UNSUPPORTED_CHARS: dict[str, str] = {
 
 ESCAPES: dict[str, str] = {
     "n": "\n",
-    "t": "t",
+    "t": "\t",
     "”": "”",
     "\\": "\\",
 }
@@ -75,7 +75,6 @@ class Scanner:
         if ch == "—":
             while not self.at_end() and self.peek() != "\n":
                 self.advance()
-            self.match("\n")
             return
         if ch == "/" and self.match("/"):
             raise LexicalError(self.line, "comments start with an em dash (—), not //")
@@ -112,7 +111,7 @@ class Scanner:
             self.add_token(TokenType.OR)
             return
 
-        raise LexicalError(self.line, f"unexpected charcter '{ch}'")
+        raise LexicalError(self.line, f"unexpected character '{ch}'")
 
     def string(self) -> None:
         chars: list[str] = []

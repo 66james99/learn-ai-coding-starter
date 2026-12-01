@@ -45,7 +45,9 @@ class Interpreter:
     def __init__(self, out: TextIO) -> None:
         self.out = out
         self.globals = Environment()
-        self.globals.declare("hallucinate", Builtin("hallucinate", self.hallucinate), False, 0)
+        self.globals.declare(
+            "hallucinate", Builtin("hallucinate", self.hallucinate), False, 0, kind="builtin"
+        )
         self.environment = self.globals
         self.call_depth = 0
         self.last_call_line = 0
@@ -61,7 +63,8 @@ class Interpreter:
         match statement:
             case VarDecl(name, initializer, mutable):
                 value = self.evaluate(initializer)
-                self.environment.declare(name.lexeme, value, mutable, name.line)
+                kind = "variable" if mutable else "loadbearing"
+                self.environment.declare(name.lexeme, value, mutable, name.line, kind)
             case Assign(name, _, value_expr):
                 value = self.evaluate(value_expr)
                 self.environment.assign(name.lexeme, value, name.line)
@@ -73,7 +76,6 @@ class Interpreter:
                 elif else_branch is not None:
                     self.execute_block(else_branch, Environment(self.environment))
             case While(condition, body):
-                self.execute_block(body, Environment(self.environment))
                 while self.condition(condition, "ralph"):
                     self.execute_block(body, Environment(self.environment))
             case Ship(_, value_expr):
@@ -81,7 +83,9 @@ class Interpreter:
             case Block():
                 self.execute_block(statement, Environment(self.globals))
             case FunctionDecl(name, _, _):
-                self.environment.declare(name.lexeme, SlopFunction(statement), False, name.line)
+                self.environment.declare(
+                    name.lexeme, SlopFunction(statement), False, name.line, kind="clanker"
+                )
             case _:
                 raise NotImplementedError(f"unknown statement {statement!r}")
 
@@ -118,7 +122,7 @@ class Interpreter:
                 return self.binary(self.evaluate(left), operator, self.evaluate(right))
             case Call(callee, paren, arguments):
                 function = self.evaluate(callee)
-                values = [self.evaluate(argument) for argument in arguments]
+                values = tuple(self.evaluate(argument) for argument in arguments)
                 return self.call(function, values, paren)
             case _:
                 raise NotImplementedError(f"unknown expression {expression!r}")
@@ -131,7 +135,12 @@ class Interpreter:
                     f"operand of unary '-' must be a number, got {type_name(operand)}",
                 )
             return -operand
-        raise SlopRuntimeError(operator.line, "unary '!' is not implemented")
+        if not isinstance(operand, bool):
+            raise SlopRuntimeError(
+                operator.line,
+                f"operand of unary '!' must be a boolean, got {type_name(operand)}",
+            )
+        return not operand
 
     def logical(self, left_expr: Expr, operator: Token, right_expr: Expr) -> Value:
         left = self.evaluate(left_expr)
@@ -174,7 +183,10 @@ class Interpreter:
             case TokenType.STAR:
                 return left * right
             case TokenType.SLASH:
-                return left // right
+                if right == 0:
+                    raise SlopRuntimeError(operator.line, "division by zero")
+                quotient = abs(left) // abs(right)
+                return -quotient if (left < 0) != (right < 0) else quotient
             case TokenType.LESS:
                 return left < right
             case TokenType.LESS_EQUAL:
@@ -197,7 +209,7 @@ class Interpreter:
             f"got {type_name(left)} and {type_name(right)}",
         )
 
-    def call(self, function: Value, arguments: list[Value], paren: Token) -> Value:
+    def call(self, function: Value, arguments: tuple[Value, ...], paren: Token) -> Value:
         if isinstance(function, Builtin):
             return function.call(arguments, paren.line)
         if not isinstance(function, SlopFunction):
@@ -235,10 +247,8 @@ class Interpreter:
             self.environment = previous
             self.call_depth -= 1
 
-    def hallucinate(self, arguments: list[Value], line: int) -> Value:
-        if len(arguments) != 1:
-            raise SlopRuntimeError(line, "hallucinate expects 1 argument")
-        self.out.write(stringify(arguments[0]) + "\n")
+    def hallucinate(self, arguments: tuple[Value, ...], line: int) -> Value:
+        self.out.write(" ".join(stringify(argument) for argument in arguments) + "\n")
         return None
 
 

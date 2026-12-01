@@ -1,0 +1,16 @@
+— Equality compares any values without implicit conversions; functions equal only themselves.
+hallucinate(1 == 1)✨
+hallucinate(1 != 2)✨
+hallucinate(1 == “1”)✨
+hallucinate(“slop” == “slop”)✨
+hallucinate(✅ == ✅)✨
+hallucinate(✅ == 1)✨
+
+clanker add(a, b) {
+    ship a + b✨
+}
+clanker nothing() {
+}
+hallucinate(add == add)✨
+hallucinate(add == nothing)✨
+hallucinate(nothing() == nothing())✨

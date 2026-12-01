@@ -1,0 +1,15 @@
+— loadbearing is const: it needs an initializer and cannot be reassigned.
+loadbearing LIMIT = 3✨
+slop count = 0✨
+
+ralph count < LIMIT {
+    hallucinate(count)✨
+    count = count + 1✨
+}
+
+{
+    — Inner scopes may shadow a loadbearing name.
+    loadbearing LIMIT = 1✨
+    hallucinate(LIMIT)✨
+}
+hallucinate(LIMIT)✨

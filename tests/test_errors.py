@@ -20,12 +20,12 @@ CASES = [
         2,
         "expected ✨ after variable declaration, found 'slop'",
     ),
-    ("ship 1✨", "syntax", 1, "ship is only allowed inside a clanker"),
+    ("ship 1✨", "syntax", 1, "expected 'ship' inside a clanker, found it outside"),
     (
         "clanker outer() {\n    clanker inner() {\n    }\n}",
         "syntax",
         2,
-        "clanker declarations are only allowed at the top level",
+        "expected 'clanker' at the top level, found it inside a block",
     ),
     (
         "slop x✨",
@@ -43,6 +43,18 @@ CASES = [
     ("hallucinate(later())✨\nclanker later() {\n}", "runtime", 1, "undefined variable 'later'"),
     ("clanker f() {\n}\nf = 2✨", "runtime", 3, "cannot assign to immutable binding 'f'"),
     ("slop x = 1✨\nslop x = 2✨", "runtime", 2, "'x' is already declared in this scope"),
+    (
+        "loadbearing LIMIT = 100✨\nLIMIT = 200✨",
+        "runtime",
+        2,
+        "cannot assign to loadbearing 'LIMIT'",
+    ),
+    (
+        "loadbearing LIMIT = 100✨\nloadbearing LIMIT = 200✨",
+        "runtime",
+        2,
+        "'LIMIT' is already declared in this scope",
+    ),
     ("vibe 1 {\n}", "runtime", 1, "vibe condition must be a boolean, got number"),
     (
         "clanker add(a, b) {\n    ship a + b✨\n}\nhallucinate(add(1))✨",
@@ -64,6 +76,7 @@ CASES = [
         1,
         "operands of '+' must both be numbers or both be strings, got string and number",
     ),
+    ("hallucinate(1 / 0)✨", "runtime", 1, "division by zero"),
 ]
 
 

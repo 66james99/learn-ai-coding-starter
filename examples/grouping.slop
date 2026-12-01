@@ -1,0 +1,2 @@
+— Parentheses group expressions, overriding operator precedence.
+hallucinate((1 + 2) * 3)✨

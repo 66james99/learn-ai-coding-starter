@@ -19,6 +19,11 @@ def fails(source: str) -> str:
     ("expression", "expected"),
     [
         ("7 / 2", "3"),
+        ("-7 / 2", "-3"),
+        ("7 / -2", "-3"),
+        ("-7 / -2", "3"),
+        ("-1 / 2", "0"),
+        ("100000000000000000000 / 3", "33333333333333333333"),
         ("2 - 3 * 4", "-10"),
         ("(2 - 3) * 4", "-4"),
         ("--5", "5"),
@@ -51,6 +56,10 @@ def test_short_circuit_skips_right_operand():
     assert run("hallucinate(❌ && 1 / 0 == 0)✨\nhallucinate(✅ || 1 / 0 == 0)✨") == "❌\n✅\n"
 
 
+def test_unary_not_flips_booleans():
+    assert run("hallucinate(!✅, !❌, !!✅)✨") == "❌ ✅ ✅\n"
+
+
 def test_logical_operands_must_be_booleans():
     assert fails("hallucinate(1 && ✅)✨") == (
         "SlopLang runtime error at line 1: left operand of '&&' must be a boolean, got number"
@@ -58,6 +67,45 @@ def test_logical_operands_must_be_booleans():
     assert fails("hallucinate(✅ && 1)✨") == (
         "SlopLang runtime error at line 1: right operand of '&&' must be a boolean, got number"
     )
+
+
+def test_loadbearing_is_readable_after_declaration():
+    assert run("loadbearing LIMIT = 100✨\nhallucinate(LIMIT)✨") == "100\n"
+
+
+def test_loadbearing_cannot_be_reassigned():
+    assert fails("loadbearing LIMIT = 100✨\nLIMIT = 200✨") == (
+        "SlopLang runtime error at line 2: cannot assign to loadbearing 'LIMIT'"
+    )
+
+
+def test_loadbearing_cannot_be_reassigned_from_an_inner_scope():
+    source = """loadbearing LIMIT = 100✨
+{
+    LIMIT = 200✨
+}"""
+    assert fails(source) == (
+        "SlopLang runtime error at line 3: cannot assign to loadbearing 'LIMIT'"
+    )
+
+
+def test_loadbearing_cannot_be_redeclared_in_the_same_scope():
+    assert fails("loadbearing LIMIT = 100✨\nloadbearing LIMIT = 200✨") == (
+        "SlopLang runtime error at line 2: 'LIMIT' is already declared in this scope"
+    )
+    assert fails("slop LIMIT = 100✨\nloadbearing LIMIT = 200✨") == (
+        "SlopLang runtime error at line 2: 'LIMIT' is already declared in this scope"
+    )
+
+
+def test_loadbearing_shadows_like_slop():
+    source = """loadbearing LIMIT = 100✨
+{
+    loadbearing LIMIT = 5✨
+    hallucinate(LIMIT)✨
+}
+hallucinate(LIMIT)✨"""
+    assert run(source) == "5\n100\n"
 
 
 def test_assignment_walks_up_the_scope_chain():
@@ -124,6 +172,8 @@ hallucinate(find())✨"""
     ("source", "message"),
     [
         ("hallucinate(-“a”)✨", "operand of unary '-' must be a number, got string"),
+        ("hallucinate(!1)✨", "operand of unary '!' must be a boolean, got number"),
+        ("hallucinate(!“a”)✨", "operand of unary '!' must be a boolean, got string"),
         ("hallucinate(“a” < “b”)✨", "operands of '<' must be numbers, got string and string"),
         ("hallucinate(1 - ✅)✨", "operands of '-' must be numbers, got number and boolean"),
         ("ralph 0 { }", "ralph condition must be a boolean, got number"),
@@ -132,6 +182,11 @@ hallucinate(find())✨"""
 )
 def test_runtime_type_errors(source: str, message: str):
     assert fails(source) == f"SlopLang runtime error at line 1: {message}"
+
+
+def test_hallucinate_joins_arguments_with_spaces():
+    assert run("hallucinate(1, “two”, ✅)✨") == "1 two ✅\n"
+    assert run("hallucinate()✨") == "\n"
 
 
 def test_stringify_every_value_kind():
