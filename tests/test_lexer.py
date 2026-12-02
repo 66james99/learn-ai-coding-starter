@@ -47,6 +47,12 @@ def test_hallucinate_is_an_identifier_not_a_keyword():
     assert tokenize("hallucinate")[0].type is TokenType.IDENTIFIER
 
 
+def test_identifiers_may_contain_digits_after_the_first_character():
+    tokens = tokenize("slop score2 = add2(value3)✨")
+    identifiers = [token.lexeme for token in tokens if token.type is TokenType.IDENTIFIER]
+    assert identifiers == ["score2", "add2", "value3"]
+
+
 def test_loadbearing_is_a_keyword():
     assert types("loadbearing") == [TokenType.LOADBEARING, TokenType.EOF]
 

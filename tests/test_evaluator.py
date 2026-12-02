@@ -56,6 +56,18 @@ def test_short_circuit_skips_right_operand():
     assert run("hallucinate(❌ && 1 / 0 == 0)✨\nhallucinate(✅ || 1 / 0 == 0)✨") == "❌\n✅\n"
 
 
+def test_identifiers_may_contain_digits_after_the_first_character():
+    source = (
+        "slop score2 = 40✨\n"
+        "score2 = score2 + 2✨\n"
+        "clanker add2(value3) {\n"
+        "    ship value3 + 1✨\n"
+        "}\n"
+        "hallucinate(score2, add2(score2))✨\n"
+    )
+    assert run(source) == "42 43\n"
+
+
 def test_unary_not_flips_booleans():
     assert run("hallucinate(!✅, !❌, !!✅)✨") == "❌ ✅ ✅\n"
 

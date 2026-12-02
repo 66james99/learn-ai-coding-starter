@@ -18,5 +18,43 @@
     { "action": "subagent", "resource": "explore", "effect": "deny" },
     { "action": "skill", "resource": "create-test-program", "effect": "ask" },
     { "action": "read", "resource": "*.env", "effect": "deny" }
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "bunx",
+          "--bun",
+          "chrome-devtools-mcp@latest",
+          "--isolated",
+          "--headless",
+          "--executablePath",
+          "/usr/bin/chromium"
+        ]
+      },
+      "playwright": {
+        "type": "local",
+        "disabled": true,
+        "command": [
+          "bunx",
+          "--bun",
+          "@playwright/mcp@0.0.80",
+          "--isolated",
+          "--headless",
+          "--browser",
+          "chromium"
+        ]
+      },
+      "notion": {
+        "type": "remote",
+        "url": "https://mcp.notion.com/mcp",
+        "disabled": true
+      }
+    }
+  }
 }
