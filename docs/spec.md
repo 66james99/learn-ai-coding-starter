@@ -98,6 +98,20 @@ SlopLang runtime error at line 2: cannot assign to loadbearing 'LIMIT'
 
 Reading or assigning an undefined name is a runtime error.
 
+`+=` adds the right-hand expression to the variable's current value and assigns the result, using the same rules as `+` (numbers add, strings concatenate):
+
+```slop
+slop n = 2✨
+n += 3 * 4✨
+hallucinate(n)✨
+```
+
+```text
+14
+```
+
+Like `=`, `+=` updates the nearest existing `slop` variable, and assigning to a `loadbearing` variable is a runtime error.
+
 Every brace block is a lexical scope, and `slop` and `loadbearing` follow the same scoping and shadowing rules. Assignment searches the current scope, then each enclosing scope. A `loadbearing` name may be shadowed by a `slop` or `loadbearing` declaration in an inner block.
 
 ## Control Flow
